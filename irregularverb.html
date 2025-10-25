@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Irregular Verb Game - Multiplayer</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; background: #f4f4f4; }
+    h1 { color: #333; }
+    .container { display: flex; justify-content: center; gap: 40px; margin-top: 30px; }
+    .list { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 5px #aaa; }
+    .word { margin: 8px; padding: 8px; background: #e0f7fa; border-radius: 5px; cursor: grab; }
+    .dropzone { margin: 8px; padding: 8px; background: #f1f8e9; border: 2px dashed #8bc34a; border-radius: 5px; min-width: 80px; }
+    .correct { background: #c8e6c9 !important; }
+    .wrong { background: #ffcdd2 !important; }
+    #scoreboard { margin-top: 20px; font-size: 18px; font-weight: bold; }
+    #turn { margin-top: 10px; font-size: 20px; color: #00796b; }
+  </style>
+</head>
+<body>
+  <h1>Irregular Verb Multiplayer Game</h1>
+  <p>Drag the base verb to its correct past tense form!</p>
+
+  <label for="players">Number of Players: </label>
+  <input type="number" id="players" min="1" value="2">
+  <button onclick="startGame()">Start Game</button>
+
+  <div id="gameArea" style="display:none;">
+    <div class="container">
+      <div class="list" id="verbs">
+        <h3>Base Verbs</h3>
+      </div>
+
+      <div class="list" id="pastTense">
+        <h3>Past Tense</h3>
+      </div>
+    </div>
+
+    <p id="turn"></p>
+    <div id="scoreboard"></div>
+    <p id="result"></p>
+  </div>
+
+  <script>
+    const allVerbs = {
+      go: 'went',
+      eat: 'ate',
+      see: 'saw',
+      write: 'wrote',
+      take: 'took',
+      drink: 'drank',
+      run: 'ran',
+      buy: 'bought',
+      make: 'made',
+      bring: 'brought',
+      sing: 'sang',
+      begin: 'began',
+      come: 'came',
+      find: 'found',
+      have: 'had',
+      know: 'knew',
+      say: 'said',
+      stand: 'stood',
+      teach: 'taught',
+      think: 'thought'
+    };
+
+    let players = 2;
+    let currentPlayer = 1;
+    let scores = [];
+    let matched = 0;
+    let total = 0;
+
+    function startGame(){
+      players = parseInt(document.getElementById('players').value);
+      scores = Array(players).fill(0);
+      currentPlayer = 1;
+      matched = 0;
+
+      document.getElementById('gameArea').style.display = 'block';
+      document.getElementById('result').textContent = "";
+
+      setupRound();
+      updateScoreboard();
+    }
+
+    function setupRound(){
+      const verbsDiv = document.getElementById('verbs');
+      const pastDiv = document.getElementById('pastTense');
+      verbsDiv.innerHTML = '<h3>Base Verbs</h3>';
+      pastDiv.innerHTML = '<h3>Past Tense</h3>';
+
+      // pick random verbs for this round (5 verbs)
+      const keys = Object.keys(allVerbs);
+      const roundVerbs = keys.sort(() => 0.5 - Math.random()).slice(0,5);
+
+      total = roundVerbs.length;
+      matched = 0;
+
+      roundVerbs.forEach(v => {
+        const base = document.createElement('div');
+        base.className = 'word';
+        base.id = v;
+        base.draggable = true;
+        base.textContent = v;
+        verbsDiv.appendChild(base);
+
+        const past = document.createElement('div');
+        past.className = 'dropzone';
+        past.dataset.match = allVerbs[v];
+        past.textContent = allVerbs[v];
+        pastDiv.appendChild(past);
+      });
+
+      enableDragDrop();
+      document.getElementById('turn').textContent = `Player ${currentPlayer}'s Turn`;
+    }
+
+    function enableDragDrop(){
+      const words = document.querySelectorAll('.word');
+      const dropzones = document.querySelectorAll('.dropzone');
+
+      words.forEach(word => {
+        word.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('text', e.target.id);
+        });
+      });
+
+      dropzones.forEach(zone => {
+        zone.addEventListener('dragover', e => e.preventDefault());
+
+        zone.addEventListener('drop', e => {
+          e.preventDefault();
+          const wordId = e.dataTransfer.getData('text');
+          const word = document.getElementById(wordId);
+
+          if (allVerbs[wordId] === zone.dataset.match) {
+            if (!zone.classList.contains('correct')) {
+              zone.classList.add('correct');
+              zone.textContent = zone.dataset.match + " ✓";
+              word.style.display = 'none';
+              scores[currentPlayer-1]++;
+              matched++;
+              updateScoreboard();
+
+              if (matched === total) {
+                // next player's turn or finish
+                if (currentPlayer < players) {
+                  currentPlayer++;
+                  setupRound();
+                } else {
+                  endGame();
+                }
+              }
+            }
+          } else {
+            zone.classList.add('wrong');
+            setTimeout(() => zone.classList.remove('wrong'), 1000);
+          }
+        });
+      });
+    }
+
+    function updateScoreboard(){
+      let html = "<h3>Scores</h3>";
+      scores.forEach((s,i) => {
+        html += `Player ${i+1}: ${s}<br>`;
+      });
+      document.getElementById('scoreboard').innerHTML = html;
+    }
+
+    function endGame(){
+      const maxScore = Math.max(...scores);
+      const winners = scores.map((s,i) => s===maxScore ? `Player ${i+1}` : null).filter(x=>x);
+      document.getElementById('result').textContent = `🏆 Winner: ${winners.join(', ')} with ${maxScore} points!`;
+      document.getElementById('turn').textContent = "Game Over";
+    }
+  </script>
+</body>
+</html>
